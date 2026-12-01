@@ -107,7 +107,6 @@ const priority = defineModel<string>('priority', { required: true })
         <span v-if="activeUser" class="ml-1">
           {{ activeUser.name }} ({{ roleLabels[activeUser.role] || activeUser.role }} · ID #{{ activeUser.id }})
         </span>
-        <span v-else class="ml-1 text-slate-500">Selecciona un usuario en la barra superior</span>
       </div>
 
       <p v-if="submitError" class="rounded-xl bg-rose-50 px-3.5 py-3 text-sm text-rose-800" role="alert">
