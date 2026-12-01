@@ -31,4 +31,20 @@ export async function listUsers() {
 export const defaultCatalogRepository = {
   listCategories,
   listUsers,
+  async createUser({ name, email, passwordHash, role }) {
+    const { rows } = await getPool().query(
+      `INSERT INTO users (name, email, password_hash, role)
+       VALUES ($1, $2, $3, $4) RETURNING id, name, email, role`,
+      [name, email, passwordHash, role],
+    );
+    return rows[0];
+  },
+  async createCategory({ name, description }) {
+    const { rows } = await getPool().query(
+      `INSERT INTO categories (name, description)
+       VALUES ($1, $2) RETURNING id, name, description`,
+      [name, description],
+    );
+    return rows[0];
+  },
 };
