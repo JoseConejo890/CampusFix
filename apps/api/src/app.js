@@ -42,7 +42,7 @@ export function createApp({
   });
 
   app.use('/api/auth', createAuthRouter(authRepository));
-  app.use('/api', createCatalogRouter(catalogRepository));
+  app.use('/api', createCatalogRouter(catalogRepository, authRepository));
   app.use('/api/summary', createSummaryRouter(summaryRepository));
   app.use('/api/incidents', createIncidentsRouter(incidentsRepository, { resolveActorId }));
 
