@@ -1,7 +1,10 @@
 import express from 'express';
+import { attachAuthUser } from './auth/authenticate.js';
+import { defaultAuthRepository } from './repositories/authRepository.js';
 import { defaultCatalogRepository } from './repositories/catalogRepository.js';
 import { defaultIncidentsRepository } from './repositories/incidentsRepository.js';
 import { defaultSummaryRepository } from './repositories/summaryRepository.js';
+import { createAuthRouter } from './routes/auth.js';
 import { createCatalogRouter } from './routes/catalog.js';
 import { createIncidentsRouter } from './routes/incidents.js';
 import { createSummaryRouter } from './routes/summary.js';
@@ -14,6 +17,7 @@ export function createApp({
   incidentsRepository = { ...defaultIncidentsRepository, ...defaultIncidentUpdatesRepository },
   catalogRepository = defaultCatalogRepository,
   summaryRepository = defaultSummaryRepository,
+  authRepository = defaultAuthRepository,
   resolveActorId,
 } = {}) {
   const app = express();
@@ -31,11 +35,13 @@ export function createApp({
   });
 
   app.use(express.json());
+  app.use(attachAuthUser);
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
 
+  app.use('/api/auth', createAuthRouter(authRepository));
   app.use('/api', createCatalogRouter(catalogRepository));
   app.use('/api/summary', createSummaryRouter(summaryRepository));
   app.use('/api/incidents', createIncidentsRouter(incidentsRepository, { resolveActorId }));
