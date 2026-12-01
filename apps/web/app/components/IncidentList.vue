@@ -9,8 +9,6 @@ defineProps<{
   isLoading: boolean
   loadError: string
   activeUser: UserAccount | null
-  activeUserId: string
-  apiBase: string
   technicians: UserAccount[]
   canAssignTechnician: boolean
   canChangeStatus: (incident: Incident) => boolean
@@ -181,7 +179,7 @@ function formatDate(value: string) {
           Solo puedes cambiar el estado si esta incidencia está asignada a ti.
         </p>
 
-        <IncidentHistory :incident-id="incident.id" :api-base="apiBase" :active-user-id="activeUserId" />
+        <IncidentHistory :incident-id="incident.id" />
         <div class="mt-4 flex flex-col gap-1 border-t border-slate-100 pt-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>Reportó {{ incident.reported_by_name }}</span>
           <time :datetime="incident.created_at">{{ formatDate(incident.created_at) }}</time>

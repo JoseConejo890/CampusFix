@@ -12,13 +12,12 @@ interface HistoryEntry {
   created_at: string
 }
 
-const props = defineProps<{ incidentId: string, apiBase: string, activeUserId?: string }>()
+const props = defineProps<{ incidentId: string }>()
+const { authFetch } = useAuth()
 const expanded = ref(false)
 const loading = ref(false)
 const error = ref('')
 const updates = ref<HistoryEntry[]>([])
-const developmentUserId = ref('')
-const isDevelopment = import.meta.dev
 const labels: Record<string, string> = {
   open: 'Abierta',
   in_progress: 'En progreso',
@@ -33,14 +32,7 @@ async function loadHistory() {
   error.value = ''
   updates.value = []
   try {
-    const headers: Record<string, string> = {}
-    const effectiveUserId = developmentUserId.value.trim() || props.activeUserId?.trim() || ''
-    if (effectiveUserId) {
-      headers['X-User-Id'] = effectiveUserId
-    }
-    const response = await fetch(`${props.apiBase}/incidents/${encodeURIComponent(props.incidentId)}/history`, {
-      headers,
-    })
+    const response = await authFetch(`/incidents/${encodeURIComponent(props.incidentId)}/history`)
     if (response.status === 401 || response.status === 403) {
       throw new Error('No tienes una sesión autorizada para consultar el historial.')
     }
@@ -91,14 +83,6 @@ function formatDate(value: string) {
       {{ expanded ? 'Ocultar historial' : 'Ver historial' }}
     </button>
     <section v-show="expanded" :id="`history-${incidentId}`" class="mt-3" :aria-label="`Historial del reporte ${incidentId}`">
-      <div v-if="isDevelopment" class="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
-        <label :for="`history-user-${incidentId}`" class="block font-semibold">ID de usuario para pruebas locales</label>
-        <p class="mt-1 text-xs">Solo funciona en desarrollo con DEV_AUTH_ENABLED activado en la API.</p>
-        <div class="mt-2 flex gap-2">
-          <input :id="`history-user-${incidentId}`" v-model="developmentUserId" class="min-w-0 flex-1 rounded-lg border border-amber-300 bg-white px-2 py-1" inputmode="numeric" placeholder="ID de usuario existente">
-          <button class="rounded-lg bg-amber-900 px-3 py-1 font-semibold text-white disabled:opacity-50" type="button" :disabled="loading || !/^[1-9]\d*$/.test(developmentUserId.trim())" @click="loadHistory">Consultar</button>
-        </div>
-      </div>
       <p v-if="loading" class="text-sm text-slate-600" role="status">Cargando historial…</p>
       <div v-else-if="error" class="text-sm text-rose-800" role="alert">
         <p>{{ error }}</p>

@@ -10,14 +10,11 @@ interface ApiPayload {
 }
 
 export function useIncidents() {
-  const config = useRuntimeConfig()
-  const apiBase = String(config.public.apiBase).replace(/\/+$/, '')
-  const incidentsEndpoint = `${apiBase}/incidents`
+  const { user: activeUser, authFetch } = useAuth()
 
   const incidents = ref<Incident[]>([])
   const categories = ref<Category[]>([])
   const users = ref<UserAccount[]>([])
-  const activeUserId = ref('')
   const isLoading = ref(false)
   const isSubmitting = ref(false)
   const loadError = ref('')
@@ -26,7 +23,6 @@ export function useIncidents() {
   const successMessage = ref('')
   const statusFilter = ref('')
   const priorityFilter = ref('')
-  const activeUser = computed(() => users.value.find(user => user.id === activeUserId.value) ?? null)
   const technicians = computed(() => users.value.filter(user => user.role === 'technician'))
   const visibleIncidents = computed(() => incidents.value.filter(incident =>
     (!statusFilter.value || incident.status === statusFilter.value)
@@ -81,7 +77,7 @@ export function useIncidents() {
     loadError.value = ''
 
     try {
-      const response = await fetch(incidentsEndpoint)
+      const response = await authFetch('/incidents')
       const payload = await readPayload(response)
 
       if (!response.ok) {
@@ -105,16 +101,16 @@ export function useIncidents() {
 
     try {
       const [categoriesRes, usersRes] = await Promise.all([
-        fetch(`${apiBase}/categories`),
-        fetch(`${apiBase}/users`),
+        authFetch('/categories'),
+        canAssignTechnician() ? authFetch('/users') : null,
       ])
 
       const [categoriesPayload, usersPayload] = await Promise.all([
         readPayload(categoriesRes),
-        readPayload(usersRes),
+        usersRes ? readPayload(usersRes) : { users: [] },
       ])
 
-      if (!categoriesRes.ok || !usersRes.ok) {
+      if (!categoriesRes.ok || (usersRes && !usersRes.ok)) {
         throw new Error('No se pudieron cargar las categorías o usuarios.')
       }
 
@@ -123,9 +119,6 @@ export function useIncidents() {
 
       if (!form.categoryId && categories.value.length > 0) {
         form.categoryId = categories.value[0]?.id ?? ''
-      }
-      if (!activeUserId.value && users.value.length > 0) {
-        activeUserId.value = users.value[0]?.id ?? ''
       }
     } catch (error) {
       catalogError.value = error instanceof Error && !/failed to fetch|networkerror/i.test(error.message)
@@ -142,15 +135,16 @@ export function useIncidents() {
     submitError.value = ''
     successMessage.value = ''
 
-    if (!activeUserId.value) {
-      submitError.value = 'Selecciona un usuario/rol en la barra superior antes de registrar.'
+    const reporter = activeUser.value
+    if (!reporter) {
+      submitError.value = 'Inicia sesión para registrar una incidencia.'
       return
     }
 
     isSubmitting.value = true
 
     try {
-      const response = await fetch(incidentsEndpoint, {
+      const response = await authFetch('/incidents', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -160,7 +154,7 @@ export function useIncidents() {
           description: form.description.trim(),
           location: form.location.trim(),
           categoryId: form.categoryId.trim(),
-          reportedBy: activeUserId.value,
+          reportedBy: reporter.id,
           priority: form.priority,
         }),
       })
@@ -215,7 +209,7 @@ export function useIncidents() {
 
   async function updateIncident(incident: Incident) {
     const draft = incidentDrafts[incident.id]
-    if (!draft || draft.saving || !activeUserId.value) {
+    if (!draft || draft.saving || !activeUser.value) {
       return
     }
 
@@ -244,18 +238,17 @@ export function useIncidents() {
     draft.saving = true
 
     try {
-      const response = await fetch(`${incidentsEndpoint}/${encodeURIComponent(incident.id)}`, {
+      const response = await authFetch(`/incidents/${encodeURIComponent(incident.id)}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'X-User-Id': activeUserId.value,
         },
         body: JSON.stringify(body),
       })
       const payload = await readPayload(response)
 
       if (response.status === 401 || response.status === 403) {
-        throw new Error(payload.error || 'No tienes permiso o falta activar DEV_AUTH_ENABLED=true en la API.')
+        throw new Error(payload.error || 'Tu sesión no tiene permiso para actualizar esta incidencia.')
       }
       if (!response.ok) {
         throw new Error(getErrorMessage(payload, 'No se pudo actualizar la incidencia.'))
@@ -295,7 +288,7 @@ export function useIncidents() {
   }
 
   return {
-    apiBase, incidents, categories, users, activeUserId, activeUser, technicians,
+    incidents, categories, activeUser, technicians,
     isLoading, isSubmitting, loadError, catalogError, submitError, successMessage,
     statusFilter, priorityFilter, visibleIncidents, incidentDrafts, form,
     loadIncidents, submitIncident, canAssignTechnician, canChangeStatus, updateIncident,
