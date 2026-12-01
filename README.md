@@ -1,46 +1,120 @@
 # CampusFix
 
-## Actualización de incidencias
+CampusFix es una aplicación para registrar, consultar y dar seguimiento a incidencias dentro de un campus universitario.
 
-La API permite asignar técnicos, cambiar estados y consultar el historial.
-El contrato, los ejemplos y las pruebas están en
-[la guía de actualización de incidencias](docs/incident-updates.md).
+Permite crear reportes, filtrar el listado por estado y prioridad, asignar técnicos, actualizar el estado de una incidencia y consultar el historial de cambios.
 
-## Base de datos
+## Tecnologías
 
-El modelo PostgreSQL, las relaciones, los comandos de instalación y la prueba
-del esquema se documentan en [la guía de base de datos](apps/api/db/README.md).
+- Frontend: Nuxt 4, Vue 3, TypeScript, Tailwind CSS y Pinia.
+- API: Node.js y Express 5.
+- Base de datos: PostgreSQL 16.
+- Entorno local: Docker y Docker Compose.
+- Despliegue: Netlify para el frontend y Render para la API y PostgreSQL.
 
-Sistema Full-Stack para el reporte y seguimiento de incidencias en campus universitario.
+## Requisitos
 
-## Arquitectura y Stack Tecnológico
+- Docker Desktop en ejecución.
+- Git.
 
-- **Frontend:** Nuxt 4, Vue 3, TypeScript, Tailwind CSS y Pinia (despliegue en **Netlify**).
-- **Backend:** Node.js, Express 5, API REST (despliegue en **Render** mediante Dockerfile).
-- **Base de Datos:** PostgreSQL.
-- **Entorno Local:** Docker y Docker Compose (`compose.yaml`).
-- **CI/CD:** GitHub Actions (`.github/workflows/ci.yml`).
+No es necesario instalar Node.js para ejecutar el proyecto con Docker.
 
-## Estructura del Monorepo
+## Ejecutar el proyecto localmente
+
+Desde la raíz del repositorio:
+
+```powershell
+docker compose up --build -d
+```
+
+Cuando los servicios estén disponibles, abre:
+
+| Servicio | Dirección |
+| --- | --- |
+| Frontend | http://localhost:3000 |
+| API | http://localhost:4000/api |
+| Estado de la API | http://localhost:4000/api/health |
+
+Para ver el estado de los contenedores:
+
+```powershell
+docker compose ps
+```
+
+Para detenerlos y conservar los datos locales:
+
+```powershell
+docker compose down
+```
+
+## Datos para demostración
+
+Con la base de datos iniciada, carga los datos de ejemplo:
+
+```powershell
+Get-Content -Raw apps/api/db/seeds/001_demo_data.sql |
+  docker compose exec -T db psql -v ON_ERROR_STOP=1 -U campusfix -d campusfix_dev
+```
+
+El script puede ejecutarse más de una vez sin duplicar sus registros. Crea cuentas de demostración, categorías, incidencias con diferentes estados y prioridades, además de entradas de historial.
+
+Para probar cambios de estado, asignaciones e historial con el selector de usuarios local, inicia la API con la identidad de desarrollo habilitada:
+
+```powershell
+$env:DEV_AUTH_ENABLED = 'true'
+docker compose up --build -d
+```
+
+En el entorno local, selecciona un usuario en la barra superior de la aplicación para simular sus permisos. Las cuentas de ejemplo se detallan en [los datos de demostración](apps/api/db/seeds/README.md).
+
+## Funcionalidades
+
+- Registro y listado de incidencias.
+- Filtros por estado y prioridad.
+- Catálogo de categorías y usuarios.
+- Asignación de técnicos por administradores.
+- Actualización de estado por administradores o técnicos asignados.
+- Historial de cambios con usuario y fecha.
+- Regla que impide cerrar una incidencia sin técnico asignado.
+
+## Endpoints principales
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/api/health` | Comprueba que la API está disponible. |
+| `GET` | `/api/categories` | Consulta las categorías. |
+| `GET` | `/api/users` | Consulta los usuarios disponibles. |
+| `GET` | `/api/incidents` | Lista incidencias; acepta `status`, `priority` y `categoryId`. |
+| `POST` | `/api/incidents` | Crea una incidencia. |
+| `PATCH` | `/api/incidents/:id` | Asigna un técnico o cambia el estado. |
+| `GET` | `/api/incidents/:id/history` | Consulta el historial de la incidencia. |
+
+La documentación de actualización e historial está en [docs/incident-updates.md](docs/incident-updates.md). La guía del esquema de datos está en [apps/api/db/README.md](apps/api/db/README.md).
+
+## Arquitectura
+
+Consulta [architecture.md](architecture.md) para conocer los componentes, los flujos de datos y la configuración de despliegue.
+
+## Estructura del repositorio
 
 ```text
 CampusFix/
 ├── apps/
-│   ├── web/        # Frontend Nuxt 4
-│   └── api/        # Backend Express 5
-├── docker/         # Dockerfiles (ej. api.Dockerfile)
-├── .github/        # Workflows de CI y plantillas de PR
-├── compose.yaml    # Orquestación local (web, api, postgres)
-├── netlify.toml    # Configuración de despliegue en Netlify
-└── render.yaml     # Blueprint de despliegue en Render
+│   ├── api/                # API Express y esquema PostgreSQL
+│   └── web/                # Aplicación Nuxt
+├── docker/                 # Dockerfile de la API
+├── docs/                   # Documentación de la API
+├── compose.yaml            # Servicios locales
+├── netlify.toml            # Configuración del frontend
+└── render.yaml             # Configuración de la API y base de datos
 ```
 
-## Flujo de Trabajo (Git & GitHub)
+## Flujo de trabajo
 
-Está estrictamente prohibido hacer commits directos a `master` o `develop`.
+No se realizan commits directos a `master` ni a `develop`.
 
-1. Cambiarse a `develop` y actualizar: `git checkout develop && git pull origin develop`
-2. Crear rama de feature: `git checkout -b feature/[nombre-de-la-tarea]`
-3. Probar localmente con `docker compose up`
-4. Subir rama y abrir un **Pull Request** hacia `develop`
-5. Esperar revisión y aprobación del revisor asignado antes de hacer merge.
+1. Actualizar `develop`.
+2. Crear una rama `feature/...` para cada tarea.
+3. Probar los cambios localmente.
+4. Subir la rama y abrir un pull request hacia `develop`.
+5. Esperar la revisión y el merge del revisor asignado.
