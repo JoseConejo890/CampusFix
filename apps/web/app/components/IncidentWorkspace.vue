@@ -4,9 +4,9 @@ const { summary, isSummaryLoading, summaryError, refreshSummary } = useIncidentS
 const {
   incidents, categories, activeUser, technicians,
   isLoading, isSubmitting, loadError, catalogError, submitError, successMessage,
-  statusFilter, priorityFilter, visibleIncidents, incidentDrafts, form,
+  statusFilter, priorityFilter, searchQuery, ownershipFilter, visibleIncidents, incidentDrafts, form,
   loadIncidents, submitIncident, canAssignTechnician, canChangeStatus, updateIncident,
-  editIncidentDraft,
+  editIncidentDraft, addCategory,
 } = useIncidents()
 </script>
 
@@ -55,6 +55,8 @@ const {
         <IncidentList
           v-model:status-filter="statusFilter"
           v-model:priority-filter="priorityFilter"
+          v-model:search-query="searchQuery"
+          v-model:ownership-filter="ownershipFilter"
           :total="incidents.length"
           :visible-incidents="visibleIncidents"
           :incident-drafts="incidentDrafts"
@@ -69,10 +71,12 @@ const {
           @edit="editIncidentDraft"
         />
       </div>
-      <section v-if="activeUser?.role === 'admin'" id="administracion" aria-labelledby="admin-title" class="mt-6 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
-        <h2 id="admin-title" class="text-xl font-bold">Administración</h2>
-        <p class="mt-2 text-sm text-slate-600">El panel de administración aún no está disponible.</p>
-      </section>
+      <AdminPanel
+        v-if="activeUser?.role === 'admin'"
+        id="administracion"
+        :categories="categories"
+        @category-created="addCategory"
+      />
     </main>
   </div>
 </template>

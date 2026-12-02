@@ -20,7 +20,7 @@ const priority = defineModel<string>('priority', { required: true })
 </script>
 
 <template>
-  <section class="h-fit rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="form-title">
+  <section class="h-fit rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 sm:p-7" aria-labelledby="form-title">
     <div class="mb-6">
       <p class="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Nuevo reporte</p>
       <h2 id="form-title" class="mt-2 text-2xl font-bold tracking-tight">Cuéntanos qué ocurrió</h2>
@@ -33,7 +33,7 @@ const priority = defineModel<string>('priority', { required: true })
         <input
           id="incident-title"
           v-model="title"
-          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition-all duration-200 placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
           name="title"
           type="text"
           maxlength="160"
@@ -47,7 +47,7 @@ const priority = defineModel<string>('priority', { required: true })
         <textarea
           id="incident-description"
           v-model="description"
-          class="w-full resize-none rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+          class="w-full resize-none rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition-all duration-200 placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
           name="description"
           rows="4"
           maxlength="3000"
@@ -61,7 +61,7 @@ const priority = defineModel<string>('priority', { required: true })
         <input
           id="incident-location"
           v-model="location"
-          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition-all duration-200 placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
           name="location"
           type="text"
           maxlength="200"
@@ -76,7 +76,7 @@ const priority = defineModel<string>('priority', { required: true })
           <select
             id="category-id"
             v-model="categoryId"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition-all duration-200 focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
             name="categoryId"
             required
           >
@@ -91,7 +91,7 @@ const priority = defineModel<string>('priority', { required: true })
           <select
             id="incident-priority"
             v-model="priority"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition-all duration-200 focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
             name="priority"
             required
           >
@@ -117,12 +117,12 @@ const priority = defineModel<string>('priority', { required: true })
       </p>
 
       <button
-        class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-60"
+        class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-60"
         type="submit"
         :disabled="isSubmitting"
       >
         <span v-if="isSubmitting" class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />
-        {{ isSubmitting ? 'Registrando…' : 'Registrar incidencia' }}
+        {{ isSubmitting ? 'Registrando reporte…' : 'Registrar incidencia' }}
       </button>
     </form>
   </section>

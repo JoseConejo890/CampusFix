@@ -11,7 +11,7 @@ const emit = defineEmits<{ refresh: [] }>()
 </script>
 
 <template>
-  <section aria-label="Resumen de incidencias" class="rounded-2xl border border-white/20 bg-white/10 p-3">
+  <section aria-label="Resumen de incidencias" class="rounded-2xl border border-white/20 bg-white/10 p-3 transition-all duration-200">
     <dl class="grid grid-cols-2 gap-2.5" aria-live="polite">
       <div class="rounded-xl bg-blue-900/25 px-3 py-2">
         <dt class="text-sm font-medium text-blue-50">Abiertas</dt>
@@ -26,7 +26,7 @@ const emit = defineEmits<{ refresh: [] }>()
     <button
       type="button"
       :disabled="loading"
-      class="mt-2.5 w-full rounded-xl border border-white/30 bg-white/10 px-3 py-2 text-sm font-semibold text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white disabled:opacity-70"
+      class="mt-2.5 w-full rounded-xl border border-white/30 bg-white/10 px-3 py-2 text-sm font-semibold text-white transition-all duration-200 hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white disabled:opacity-70"
       @click="emit('refresh')"
     >
       {{ loading ? 'Actualizando…' : 'Actualizar resumen' }}
