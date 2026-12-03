@@ -19,7 +19,7 @@ export function createIncidentUpdatesRepository({ transaction = withTransaction 
 
         // Serialize concurrent changes so each history entry has the real previous values.
         const { rows: lockedRows } = await client.query(
-          'SELECT id, status, assigned_to FROM incidents WHERE id = $1 FOR UPDATE', [incidentId],
+          'SELECT id, status, assigned_to, priority FROM incidents WHERE id = $1 FOR UPDATE', [incidentId],
         );
         const previous = lockedRows[0];
         if (!previous) throw new HttpError(404, 'Incident not found');
@@ -42,11 +42,16 @@ export function createIncidentUpdatesRepository({ transaction = withTransaction 
           }
         }
         const nextStatus = changes.status ?? previous.status;
+        const nextPriority = changes.priority ?? previous.priority;
         if (nextStatus === 'closed' && nextAssignee === null) {
           throw new HttpError(409, 'Cannot close an incident without an assigned technician');
         }
 
-        if (nextStatus === previous.status && nextAssignee === previous.assigned_to) {
+        if (
+          nextStatus === previous.status
+          && nextAssignee === previous.assigned_to
+          && nextPriority === previous.priority
+        ) {
           const { rows } = await client.query(`${INCIDENT_SELECT} WHERE i.id = $1`, [incidentId]);
           return { incident: rows[0], update: null };
         }
@@ -54,13 +59,13 @@ export function createIncidentUpdatesRepository({ transaction = withTransaction 
         const { rows: [saved] } = await client.query(`
           WITH change_time AS (SELECT clock_timestamp() AS value)
           UPDATE incidents
-          SET status = $2, assigned_to = $3, updated_at = change_time.value,
+          SET status = $2, assigned_to = $3, priority = $4, updated_at = change_time.value,
               closed_at = CASE WHEN $2 = 'closed'
                 THEN COALESCE(closed_at, change_time.value) ELSE NULL END
           FROM change_time
           WHERE id = $1
           RETURNING updated_at::text AS changed_at
-        `, [incidentId, nextStatus, nextAssignee]);
+        `, [incidentId, nextStatus, nextAssignee, nextPriority]);
 
         const { rows: updates } = await client.query(`
           INSERT INTO incident_updates
