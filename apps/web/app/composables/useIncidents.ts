@@ -347,11 +347,20 @@ export function useIncidents() {
     }
   }
 
+  function addUser(user: UserAccount) {
+    if (users.value.some(item => item.id === user.id)) {
+      return
+    }
+    users.value = [...users.value, user].sort((first, second) =>
+      first.name.localeCompare(second.name, 'es-MX'),
+    )
+  }
+
   return {
     incidents, categories, activeUser, technicians,
     isLoading, isSubmitting, loadError, catalogError, submitError, successMessage,
     statusFilter, priorityFilter, searchQuery, ownershipFilter, visibleIncidents, incidentDrafts, form,
     loadIncidents, submitIncident, canAssignTechnician, canChangeStatus, updateIncident,
-    editIncidentDraft, addCategory,
+    editIncidentDraft, addCategory, addUser,
   }
 }

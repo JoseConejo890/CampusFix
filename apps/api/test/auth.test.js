@@ -141,4 +141,76 @@ test('PATCH /api/auth/password updates password only when currentPassword matche
   assert.equal(okRes.status, 200);
   assert.equal(updatedHashes.length, 1);
   assert.equal(verifyPassword('NewPassword123', storedUser.password_hash), true);
+
+  // Old password must no longer work after password change
+  const oldPassLogin = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@campusfix.local', password: 'Admin123!' }),
+  });
+  assert.equal(oldPassLogin.status, 401);
+
+  // New password works
+  const newPassLogin = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@campusfix.local', password: 'NewPassword123' }),
+  });
+  assert.equal(newPassLogin.status, 200);
+});
+
+test('security: login rejects SQL injection and prevents user enumeration', async () => {
+  const sqli = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: "' OR '1'='1' --", password: "' OR '1'='1" }),
+  });
+  assert.equal(sqli.status, 401);
+  const sqliBody = await sqli.json();
+
+  const unknownUser = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'noexiste@campusfix.local', password: 'WrongPassword1' }),
+  });
+  assert.equal(unknownUser.status, 401);
+  const unknownBody = await unknownUser.json();
+
+  assert.deepEqual(sqliBody, { error: 'Credenciales inválidas' });
+  assert.deepEqual(unknownBody, { error: 'Credenciales inválidas' });
+});
+
+test('security: password endpoint rejects whitespace-only/short passwords, tampered JWTs, and ignores name/role', async () => {
+  const tamperedRes = await fetch(`${baseUrl}/api/auth/me`, {
+    headers: { Authorization: 'Bearer invalid.jwt.token' },
+  });
+  assert.equal(tamperedRes.status, 401);
+
+  const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@campusfix.local', password: 'NewPassword123' }),
+  });
+  const { token } = await loginRes.json();
+
+  const blankPass = await fetch(`${baseUrl}/api/auth/password`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ currentPassword: 'NewPassword123', newPassword: '      ' }),
+  });
+  assert.equal(blankPass.status, 400);
+
+  const attemptRename = await fetch(`${baseUrl}/api/auth/password`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      currentPassword: 'NewPassword123',
+      newPassword: 'FinalPassword123',
+      name: 'Hacker Name',
+      role: 'student',
+    }),
+  });
+  assert.equal(attemptRename.status, 200);
+  assert.equal(storedUser.name, 'Admin CampusFix');
+  assert.equal(storedUser.role, 'admin');
 });

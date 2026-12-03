@@ -14,6 +14,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   categoryCreated: [category: Category]
+  userCreated: [user: UserAccount]
 }>()
 
 const { authFetch } = useAuth()
@@ -78,6 +79,7 @@ async function createUser() {
       role: payload.user.role,
       password,
     }
+    emit('userCreated', payload.user)
     userSuccess.value = 'La cuenta fue creada correctamente.'
     Object.assign(userForm, { name: '', email: '', role: 'student', password: '' })
   } catch (error) {

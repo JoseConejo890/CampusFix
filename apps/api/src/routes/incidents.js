@@ -29,7 +29,7 @@ function parsePositiveId(value) {
 /**
  * Validates and normalizes the request body for POST /api/incidents.
  */
-function validateCreateIncidentBody(body) {
+function validateCreateIncidentBody(body, authenticatedUserId) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return { errors: ['Request body must be a JSON object'] };
   }
@@ -39,7 +39,7 @@ function validateCreateIncidentBody(body) {
   const description = parseNonEmptyString(body.description);
   const location = parseNonEmptyString(body.location);
   const categoryId = parsePositiveId(body.categoryId ?? body.category_id);
-  const reportedBy = parsePositiveId(body.reportedBy ?? body.reported_by);
+  const reportedBy = parsePositiveId(authenticatedUserId ?? body.reportedBy ?? body.reported_by);
   const priority = body.priority === undefined ? 'medium' : body.priority;
 
   if (!title) {
@@ -116,7 +116,7 @@ export function createIncidentsRouter(repository, options = {}) {
   });
 
   router.post('/', async (req, res, next) => {
-    const validation = validateCreateIncidentBody(req.body);
+    const validation = validateCreateIncidentBody(req.body, req.user?.id);
     if (validation.errors) {
       return res.status(400).json({
         error: 'Validation failed',

@@ -34,10 +34,13 @@ async function submit() {
           <input v-model="password" name="password" type="password" autocomplete="current-password" required class="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal">
         </label>
         <p v-if="error" role="alert" class="text-sm text-rose-800">{{ error }}</p>
-        <button type="submit" :disabled="busy" class="w-full rounded-xl bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
+        <button type="submit" :disabled="busy" class="w-full rounded-xl bg-blue-700 px-4 py-2.5 font-semibold text-white transition-all duration-200 hover:bg-blue-800 disabled:opacity-60">
           {{ busy ? 'Iniciando sesión…' : 'Iniciar sesión' }}
         </button>
       </form>
+      <p class="mt-5 border-t border-slate-100 pt-4 text-center text-xs leading-5 text-slate-500">
+        El acceso es exclusivo para usuarios registrados. Si necesitas una cuenta, solicita tus credenciales al Administrador.
+      </p>
     </section>
   </main>
 </template>
