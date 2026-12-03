@@ -23,11 +23,27 @@ export function useIncidents() {
   const successMessage = ref('')
   const statusFilter = ref('')
   const priorityFilter = ref('')
+  const searchQuery = ref('')
+  const ownershipFilter = ref<'all' | 'reported' | 'assigned'>('all')
   const technicians = computed(() => users.value.filter(user => user.role === 'technician'))
-  const visibleIncidents = computed(() => incidents.value.filter(incident =>
-    (!statusFilter.value || incident.status === statusFilter.value)
-    && (!priorityFilter.value || incident.priority === priorityFilter.value),
-  ))
+  const visibleIncidents = computed(() => {
+    const query = searchQuery.value.trim().toLocaleLowerCase('es-MX')
+    const userId = activeUser.value?.id
+
+    return incidents.value.filter((incident) => {
+      const matchesQuery = !query
+        || incident.title.toLocaleLowerCase('es-MX').includes(query)
+        || incident.location.toLocaleLowerCase('es-MX').includes(query)
+      const matchesOwnership = ownershipFilter.value === 'all'
+        || (ownershipFilter.value === 'reported' && incident.reported_by === userId)
+        || (ownershipFilter.value === 'assigned' && incident.assigned_to === userId)
+
+      return matchesQuery
+        && matchesOwnership
+        && (!statusFilter.value || incident.status === statusFilter.value)
+        && (!priorityFilter.value || incident.priority === priorityFilter.value)
+    })
+  })
 
   const incidentDrafts = reactive<Record<string, IncidentDraft>>({})
 
@@ -287,11 +303,24 @@ export function useIncidents() {
     }
   }
 
+  function addCategory(category: Category) {
+    if (categories.value.some(item => item.id === category.id)) {
+      return
+    }
+
+    categories.value = [...categories.value, category].sort((first, second) =>
+      first.name.localeCompare(second.name, 'es-MX'),
+    )
+    if (!form.categoryId) {
+      form.categoryId = category.id
+    }
+  }
+
   return {
     incidents, categories, activeUser, technicians,
     isLoading, isSubmitting, loadError, catalogError, submitError, successMessage,
-    statusFilter, priorityFilter, visibleIncidents, incidentDrafts, form,
+    statusFilter, priorityFilter, searchQuery, ownershipFilter, visibleIncidents, incidentDrafts, form,
     loadIncidents, submitIncident, canAssignTechnician, canChangeStatus, updateIncident,
-    editIncidentDraft,
+    editIncidentDraft, addCategory,
   }
 }
