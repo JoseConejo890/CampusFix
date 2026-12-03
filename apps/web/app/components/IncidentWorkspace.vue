@@ -12,7 +12,7 @@ const {
   isLoading, isSubmitting, loadError, catalogError, submitError, successMessage,
   statusFilter, priorityFilter, searchQuery, ownershipFilter, visibleIncidents, incidentDrafts, form,
   loadIncidents, submitIncident, canAssignTechnician, canChangeStatus, updateIncident,
-  editIncidentDraft, addCategory,
+  editIncidentDraft, addCategory, addUser,
 } = useIncidents()
 
 async function handleSubmitIncident() {
@@ -110,6 +110,7 @@ async function handleRefreshAll() {
       <AdminPanel
         :categories="categories"
         @category-created="addCategory"
+        @user-created="addUser"
       />
     </section>
   </main>

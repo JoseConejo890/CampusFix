@@ -71,7 +71,7 @@ export function createAuthRouter(repository) {
     if (!currentPassword || !newPassword) {
       return res.status(400).json({ error: 'currentPassword and newPassword are required' });
     }
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+    if (newPassword.trim().length < MIN_PASSWORD_LENGTH) {
       return res.status(400).json({
         error: `newPassword must be at least ${MIN_PASSWORD_LENGTH} characters long`,
       });
