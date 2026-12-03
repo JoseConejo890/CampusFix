@@ -51,6 +51,7 @@ export function useIncidents() {
     for (const incident of list) {
       incidentDrafts[incident.id] = {
         status: incident.status,
+        priority: incident.priority,
         assignedTo: incident.assigned_to ?? '',
         comment: '',
         saving: false,
@@ -65,7 +66,6 @@ export function useIncidents() {
     description: '',
     location: '',
     categoryId: '',
-    priority: 'medium',
   })
 
   function getErrorMessage(payload: ApiPayload, fallback: string) {
@@ -143,9 +143,9 @@ export function useIncidents() {
     }
   }
 
-  async function submitIncident() {
+  async function submitIncident(): Promise<boolean> {
     if (isSubmitting.value) {
-      return
+      return false
     }
 
     submitError.value = ''
@@ -154,7 +154,31 @@ export function useIncidents() {
     const reporter = activeUser.value
     if (!reporter) {
       submitError.value = 'Inicia sesión para registrar una incidencia.'
-      return
+      return false
+    }
+
+    const otherCategory = categories.value.find(c => /^otro$/i.test(c.name.trim()))
+    const isOtherSelected = form.categoryId === '__other__'
+      || (otherCategory !== undefined && form.categoryId === otherCategory.id)
+
+    const selectedCategory = isOtherSelected
+      ? (otherCategory ?? categories.value[0])
+      : categories.value.find(c => c.id === form.categoryId)
+
+    if (!selectedCategory) {
+      submitError.value = 'Selecciona un tipo de incidencia válido.'
+      return false
+    }
+
+    const trimmedLocation = form.location.trim()
+    const trimmedDescription = form.description.trim()
+    const resolvedTitle = isOtherSelected
+      ? form.title.trim()
+      : `${selectedCategory.name} — ${trimmedLocation}`.slice(0, 160)
+
+    if (!resolvedTitle) {
+      submitError.value = 'Especifica el título de la incidencia.'
+      return false
     }
 
     isSubmitting.value = true
@@ -166,12 +190,12 @@ export function useIncidents() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          title: form.title.trim(),
-          description: form.description.trim(),
-          location: form.location.trim(),
-          categoryId: form.categoryId.trim(),
+          title: resolvedTitle,
+          description: trimmedDescription,
+          location: trimmedLocation,
+          categoryId: selectedCategory.id,
           reportedBy: reporter.id,
-          priority: form.priority,
+          priority: 'medium',
         }),
       })
       const payload = await readPayload(response)
@@ -189,18 +213,19 @@ export function useIncidents() {
         ...incidents.value.filter(incident => incident.id !== payload.incident?.id),
       ]
       syncIncidentDrafts([payload.incident])
-      successMessage.value = `La incidencia #${payload.incident.id} se registró correctamente.`
+      successMessage.value = 'Tu reporte se registró correctamente.'
       Object.assign(form, {
         title: '',
         description: '',
         location: '',
         categoryId: categories.value[0]?.id ?? '',
-        priority: 'medium',
       })
+      return true
     } catch (error) {
       submitError.value = error instanceof Error
         ? error.message
         : 'Ocurrió un error al registrar la incidencia.'
+      return false
     } finally {
       isSubmitting.value = false
     }
@@ -223,10 +248,10 @@ export function useIncidents() {
     return false
   }
 
-  async function updateIncident(incident: Incident) {
+  async function updateIncident(incident: Incident): Promise<boolean> {
     const draft = incidentDrafts[incident.id]
     if (!draft || draft.saving || !activeUser.value) {
-      return
+      return false
     }
 
     draft.error = ''
@@ -238,11 +263,12 @@ export function useIncidents() {
 
     if (draft.status === 'closed' && !effectiveAssignee) {
       draft.error = 'No se puede cerrar una incidencia sin un técnico responsable asignado.'
-      return
+      return false
     }
 
     const body: Record<string, string | null> = {
       status: draft.status,
+      priority: draft.priority,
     }
     if (canAssignTechnician()) {
       body.assignedTo = draft.assignedTo || null
@@ -278,15 +304,17 @@ export function useIncidents() {
         syncIncidentDrafts([updatedIncident])
         const updatedDraft = incidentDrafts[incident.id]
         if (updatedDraft) {
-          updatedDraft.success = 'Incidencia actualizada.'
+          updatedDraft.success = 'Cambios guardados correctamente.'
         }
       } else {
         await loadIncidents()
       }
+      return true
     } catch (error) {
       draft.error = error instanceof Error
         ? error.message
         : 'Ocurrió un error al actualizar la incidencia.'
+      return false
     } finally {
       draft.saving = false
     }
@@ -296,7 +324,10 @@ export function useIncidents() {
     void Promise.all([loadCatalogs(), loadIncidents()])
   })
 
-  function editIncidentDraft(id: string, changes: Partial<Pick<IncidentDraft, 'assignedTo' | 'status' | 'comment'>>) {
+  function editIncidentDraft(
+    id: string,
+    changes: Partial<Pick<IncidentDraft, 'assignedTo' | 'status' | 'priority' | 'comment'>>,
+  ) {
     const draft = incidentDrafts[id]
     if (draft) {
       Object.assign(draft, changes)

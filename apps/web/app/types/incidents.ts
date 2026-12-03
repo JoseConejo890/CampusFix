@@ -29,6 +29,7 @@ export interface UserAccount {
 
 export interface IncidentDraft {
   status: string
+  priority: string
   assignedTo: string
   comment: string
   saving: boolean

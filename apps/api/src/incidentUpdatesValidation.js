@@ -1,6 +1,7 @@
 const MAX_ID = 9223372036854775807n;
 const STATUSES = new Set(['open', 'in_progress', 'resolved', 'closed']);
-const FIELDS = new Set(['status', 'assignedTo', 'assigned_to', 'comment']);
+const PRIORITIES = new Set(['low', 'medium', 'high']);
+const FIELDS = new Set(['status', 'assignedTo', 'assigned_to', 'priority', 'comment']);
 
 // PostgreSQL BIGINT ids remain strings: converting them to Number can lose precision.
 export function parseId(value) {
@@ -38,13 +39,23 @@ export function validateIncidentPatch(body) {
       errors.push('assignedTo must be a positive BIGINT id or null');
     } else changes.assignedTo = id;
   }
+  if (Object.hasOwn(body, 'priority')) {
+    if (!PRIORITIES.has(body.priority)) {
+      errors.push('priority must be one of: low, medium, high');
+    } else changes.priority = body.priority;
+  }
   if (Object.hasOwn(body, 'comment')) {
     if (typeof body.comment !== 'string' || !body.comment.trim() || body.comment.trim().length > 2000) {
       errors.push('comment must be a non-empty string of at most 2000 characters');
     } else changes.comment = body.comment.trim();
   }
-  if (!Object.hasOwn(body, 'status') && !Object.hasOwn(body, 'assignedTo') && !Object.hasOwn(body, 'assigned_to')) {
-    errors.push('Provide status or assignedTo');
+  if (
+    !Object.hasOwn(body, 'status')
+    && !Object.hasOwn(body, 'assignedTo')
+    && !Object.hasOwn(body, 'assigned_to')
+    && !Object.hasOwn(body, 'priority')
+  ) {
+    errors.push('Provide status, priority, or assignedTo');
   }
   return errors.length ? { errors } : { data: changes };
 }
